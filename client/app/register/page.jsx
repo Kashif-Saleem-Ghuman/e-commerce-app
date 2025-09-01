@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { authService } from '../../services/authService';
 import { useRouter } from 'next/navigation';
+import { showToast } from '../../lib/toast';
+import { Spin } from 'antd';
+import { SyncOutlined } from '@ant-design/icons';
 
 export default function Register() {
   const router = useRouter();
@@ -41,11 +44,13 @@ export default function Register() {
 
       // redirect to login page
       router.push('/login');
-      toast.success('Registration successful');
+      showToast('success', 'Registration successful! Please login with your credentials.');
       
     } catch (error) {
       console.error('Registration error:', error);
-      setError(error.message || 'Registration failed. Please try again.');
+      const errorMessage = error.message || 'Registration failed. Please try again.';
+      setError(errorMessage);
+      showToast('error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -57,11 +62,7 @@ export default function Register() {
         <div className="card shadow p-4 rounded" style={{ width: '500px' }}>
           <h2 className="text-center mb-4">Register</h2>
           
-          {error && (
-            <div className="alert alert-danger" role="alert">
-              {error}
-            </div>
-          )}
+          
           
           <form onSubmit={handleSubmit}>
             <div className="row">
@@ -138,9 +139,15 @@ export default function Register() {
             <button 
               type="submit" 
               className="btn btn-primary w-100"
-              disabled={loading}
+              disabled={loading || !formData.username || !formData.email || !formData.password || !formData.firstName || !formData.lastName}
             >
-              {loading ? 'Registering...' : 'Register'}
+              {loading ? (
+                <>
+                  <SyncOutlined spin />
+                </>
+              ) : (
+                'Register'
+              )}
             </button>
           </form>
         </div>

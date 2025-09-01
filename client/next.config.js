@@ -9,6 +9,14 @@ const nextConfig = {
     };
     return config;
   },
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",           // Frontend calls /api/*
+        destination: "http://localhost:8000/api/:path*", // Proxy to backend
+      },
+    ];
+  },
 };
 
 export default nextConfig;
