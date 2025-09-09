@@ -1,5 +1,7 @@
 import User from "../models/User.js";
 import { hashPassword } from "../utils/auth.js";
+import { comparePassword, storeToken } from "../utils/auth.js";
+import jwt from "jsonwebtoken";
 
 const register = async (req, res) => {
   try {
@@ -37,4 +39,89 @@ const register = async (req, res) => {
   }
 };
 
-export { register };
+
+const login = async (req, res) => {
+  try{
+    // check if the user exists
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    if(!user){
+      return res.status(400).json({ message: 'User not found' });
+    }
+    // check if the password is correct
+    const isMatch = await comparePassword(password, user.password);
+    if(!isMatch){
+      return res.status(400).json({ message: 'Invalid password' });
+    }
+    // generate a token
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    // store the token in the http only cookie
+    storeToken(res, token);
+    // send user as json response
+    // set password to undefined
+    user.password = undefined;
+    // send user as json response and a message
+    res.status(200).json({ user, message: 'Login successful', success: true });
+
+  }catch(error){
+    console.error('Login error:', error);
+    res.status(400).json({ message: 'Login failed. Please try again.' });
+  }
+}
+
+
+// Get current user info
+const me = async (req, res) => {
+  try {
+    // Get token from cookies
+    const token = req.cookies.token;
+    
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: 'No token provided'
+      });
+    }
+
+    // Verify token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    
+    // Find user by ID from token
+    const user = await User.findById(decoded.id).select('-password');
+    
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        user: user
+      }
+    });
+
+  } catch (error) {
+    console.error('Token verification error:', error);
+    res.status(401).json({
+      success: false,
+      message: 'Invalid or expired token'
+    });
+  }
+};
+
+// Logout user
+const logout = async(req, res)=>{
+  try{
+    console.log('Logout user');
+    res.clearCookie('token');
+    res.status(200).json({ message: 'Logout successful', success: true });
+  } catch(error){
+    console.error('Logout error:', error);
+    res.status(400).json({ message: 'Logout failed. Please try again.', success: false });
+  }
+
+}
+export { register, login, logout, me };

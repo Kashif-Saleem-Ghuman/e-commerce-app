@@ -1,10 +1,18 @@
 "use client";
-import { useState } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { authService } from '../../services/authService';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { showToast } from '../../lib/toast';
+import { Spin } from 'antd';
+import { SyncOutlined } from '@ant-design/icons';
+import Link from 'next/link';
+import { Context } from '../../context';
 
 export default function Login() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect') || '/';
+
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -12,6 +20,15 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // access the context 
+  const {state, dispatch } = useContext(Context);
+  const { user } = state;
+
+  useEffect(() => {
+    if(user !== null) router.push('/')
+  }, [user]);
+
+  
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -27,19 +44,24 @@ export default function Login() {
 
     try {
       const response = await authService.login(formData);
-      
-      // Store token and user data
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      
-      console.log('Login successful:', response);
-      
-      // Redirect to home page or dashboard
-      router.push('/');
+
+      // dispatch the login action
+      dispatch({ type: 'LOGIN', payload: response.user });
+      // clear the form
+      setFormData({
+        email: '',
+        password: ''
+      });
+
+      // redirect to the intended page or home
+      router.push(redirectTo);
+      showToast('success', 'Login successful!');
       
     } catch (error) {
       console.error('Login error:', error);
-      setError(error.message || 'Login failed. Please check your credentials.');
+      const errorMessage = error.message || 'Login failed. Please try again.';
+      setError(errorMessage);
+      showToast('error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -48,16 +70,12 @@ export default function Login() {
   return (
     <>
       <div className="d-flex justify-content-center mt-5">
-        <div className="card shadow p-4 rounded" style={{ width: '400px' }}>
+        <div className="card shadow p-4 rounded" style={{ width: '500px' }}>
           <h2 className="text-center mb-4">Login</h2>
           
-          {error && (
-            <div className="alert alert-danger" role="alert">
-              {error}
-            </div>
-          )}
           
-          <form onSubmit={handleSubmit}>
+          
+          <form onSubmit={handleSubmit}>            
             <div className="form-group mb-3">
               <label htmlFor="email">Email</label>
               <input
@@ -81,16 +99,24 @@ export default function Login() {
                 value={formData.password}
                 onChange={handleChange}
                 required
+                minLength={6}
               />
             </div>
             
             <button 
               type="submit" 
               className="btn btn-primary w-100"
-              disabled={loading}
+              disabled={loading || !formData.email || !formData.password}
             >
-              {loading ? 'Logging in...' : 'Login'}
+              {loading ? (
+                <>
+                  <SyncOutlined spin />
+                </>
+              ) : (
+                'Login'
+              )}
             </button>
+            <div className="text-center mt-3"> Don't have an account? <Link href="/register">Register</Link> </div>
           </form>
         </div>
       </div>

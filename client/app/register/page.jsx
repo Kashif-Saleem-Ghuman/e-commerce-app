@@ -1,13 +1,16 @@
 "use client";
-import { useState } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { authService } from '../../services/authService';
 import { useRouter } from 'next/navigation';
 import { showToast } from '../../lib/toast';
 import { Spin } from 'antd';
 import { SyncOutlined } from '@ant-design/icons';
+import Link from 'next/link';
+import { Context } from '../../context';
 
 export default function Register() {
   const router = useRouter();
+
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -16,7 +19,14 @@ export default function Register() {
     lastName: ''
   });
   const [loading, setLoading] = useState(false);
+  const { state, dispatch } = useContext(Context);
+  const { user } = state;
+  
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if(user !== null) router.push('/')
+  }, [user]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -149,6 +159,7 @@ export default function Register() {
                 'Register'
               )}
             </button>
+            <div className="text-center mt-3"> Already have an account? <Link href="/login">Login</Link> </div>
           </form>
         </div>
       </div>

@@ -15,6 +15,12 @@ export const authService = {
     async login(credentials) {
         try {
             const response = await api.post('/login', credentials);
+            
+            // Store user data in localStorage (server handles cookie setting)
+            if (response.data.user) {
+                localStorage.setItem('user', JSON.stringify(response.data.user));
+            }
+            
             return response.data;
         } catch (error) {
             throw error.response?.data || error.message;
@@ -22,19 +28,42 @@ export const authService = {
     },
 
     // Logout user
-    logout() {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+    async logout() {
+        try {
+            // Clear localStorage (server handles cookie clearing)
+            localStorage.removeItem('user');
+            const response = await api.get('/logout');
+            return response.data;
+        } catch (error) {
+            // Even if the API call fails, clear local data
+            localStorage.removeItem('user');
+            throw error.response?.data || error.message;
+        }
     },
 
-    // Get current user from localStorage
-    getCurrentUser() {
+    // Get current user info from server
+    async getCurrentUser() {
+        try {
+            const response = await api.get('/me');
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || error.message;
+        }
+    },
+
+    // Get current user from localStorage (fallback)
+    getCurrentUserFromStorage() {
         const user = localStorage.getItem('user');
         return user ? JSON.parse(user) : null;
     },
 
-    // Check if user is authenticated
-    isAuthenticated() {
-        return !!localStorage.getItem('token');
+    // Check if user is authenticated by calling /me endpoint
+    async isAuthenticated() {
+        try {
+            await this.getCurrentUser();
+            return true;
+        } catch (error) {
+            return false;
+        }
     }
 };

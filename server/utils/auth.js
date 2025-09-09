@@ -17,3 +17,11 @@ export const comparePassword = async (password, hash) => {
         throw new Error('Password comparison failed: ' + error.message);
     }
 };
+
+export const storeToken = (res, token) => {
+    res.cookie('token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV !== 'development',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
+};
