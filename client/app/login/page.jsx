@@ -23,10 +23,9 @@ export default function Login() {
   // access the context 
   const {state, dispatch } = useContext(Context);
   const { user } = state;
+  console.log("User>>>>>>>>>:", user);
 
-  useEffect(() => {
-    if(user !== null) router.push('/')
-  }, [user]);
+  // AuthGuard handles redirects, no need for client-side redirect here
 
   
   const handleChange = (e) => {
@@ -43,19 +42,26 @@ export default function Login() {
     setError('');
 
     try {
+      console.log('Starting login process...');
       const response = await authService.login(formData);
+      console.log('Login response:', response);
 
       // dispatch the login action
       dispatch({ type: 'LOGIN', payload: response.user });
+      console.log('User dispatched to context:', response.user);
+      
       // clear the form
       setFormData({
         email: '',
         password: ''
       });
 
-      // redirect to the intended page or home
-      router.push(redirectTo);
-      showToast('success', 'Login successful!');
+      // Add a small delay to ensure cookies are set
+      setTimeout(() => {
+        console.log('Redirecting to:', redirectTo);
+        router.push(redirectTo);
+        showToast('success', 'Login successful!');
+      }, 100);
       
     } catch (error) {
       console.error('Login error:', error);

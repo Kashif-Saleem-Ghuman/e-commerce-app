@@ -1,14 +1,19 @@
 import express from 'express';
-import { register, logout, login, me } from '../controllers/auth.js';
+import { register, logout, login, validateToken } from '../controllers/auth.js';
+import { requireSignin } from '../middlewares/auth.js';
+
+
 const router = express.Router();
 
-// Get current user info
-router.get('/me', me);
-// Register user
+// Public routes (no authentication required)
 router.post('/register', register);
-// Login user
 router.post('/login', login);
-// Logout user
-router.get('/logout', logout);
+
+// Token validation endpoint (for middleware)
+router.get('/validateToken', validateToken);
+
+// Protected routes (authentication required)
+router.get('/logout', requireSignin, logout);
+// router.get('/current-user', requireSignin, currentUser);
 
 export default router;

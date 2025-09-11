@@ -70,8 +70,36 @@ const login = async (req, res) => {
 }
 
 
-// Get current user info
-const me = async (req, res) => {
+
+// Logout user
+const logout = async(req, res)=>{
+  try{
+    console.log('Logout user');
+    res.clearCookie('token');
+    res.status(200).json({ message: 'Logout successful', success: true });
+  } catch(error){
+    console.error('Logout error:', error);
+    res.status(400).json({ message: 'Logout failed. Please try again.', success: false });
+  }
+
+}
+
+// Get current user
+ const currentUser = async(req, res) =>{
+  try{
+    const user = await User.findById(req.user.id).select('-password');
+    console.log('Current user:', user);
+    res.status(200).json({ user, success: true });
+  }catch(err){
+    console.error('Current user error:', err);
+    res.status(400).json({ message: 'Current user failed. Please try again.', success: false });
+  }
+}
+// Validate JWT token (for middleware)
+const validateToken = async (req, res) => {
+  console.log('Validate token called in controller');
+  console.log('Request path:', req.path);
+  console.log('Request method:', req.method);
   try {
     // Get token from cookies
     const token = req.cookies.token;
@@ -98,13 +126,17 @@ const me = async (req, res) => {
 
     res.json({
       success: true,
-      data: {
-        user: user
+      user: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName
       }
     });
 
   } catch (error) {
-    console.error('Token verification error:', error);
+    console.error('Token validation error:', error);
     res.status(401).json({
       success: false,
       message: 'Invalid or expired token'
@@ -112,16 +144,4 @@ const me = async (req, res) => {
   }
 };
 
-// Logout user
-const logout = async(req, res)=>{
-  try{
-    console.log('Logout user');
-    res.clearCookie('token');
-    res.status(200).json({ message: 'Logout successful', success: true });
-  } catch(error){
-    console.error('Logout error:', error);
-    res.status(400).json({ message: 'Logout failed. Please try again.', success: false });
-  }
-
-}
-export { register, login, logout, me };
+export { register, login, logout, validateToken, currentUser };

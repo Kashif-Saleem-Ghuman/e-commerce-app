@@ -1,37 +1,10 @@
-"use client";
-import { useState, useEffect } from 'react';
-import { authService } from '../../services/authService';
+import { requireAuth } from '../../lib/auth';
 
-export default function Dashboard() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const response = await authService.getCurrentUser();
-        setUser(response.data.user);
-      } catch (error) {
-        console.error('Failed to fetch user:', error);
-        // User will be redirected by middleware if not authenticated
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUser();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="d-flex justify-content-center mt-5">
-        <div className="spinner-border" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
-  }
-
+// This is a Server Component (no "use client")
+export default async function Dashboard() {
+  // This will redirect to /login if not authenticated
+  const user = await requireAuth();
+  
   return (
     <div className="container mt-5">
       <div className="row justify-content-center">
@@ -41,17 +14,11 @@ export default function Dashboard() {
               <h2>Dashboard</h2>
             </div>
             <div className="card-body">
-              {user ? (
-                <div>
-                  <h4>Welcome, {user.firstName} {user.lastName}!</h4>
-                  <p><strong>Username:</strong> {user.username}</p>
-                  <p><strong>Email:</strong> {user.email}</p>
-                  <p><strong>Role:</strong> {user.role}</p>
-                  <p><strong>Member since:</strong> {new Date(user.createdAt).toLocaleDateString()}</p>
-                </div>
-              ) : (
-                <p>No user data available</p>
-              )}
+              <div>
+                <h4>Welcome, {user.firstName} {user.lastName}!</h4>
+                <p><strong>Username:</strong> {user.username}</p>
+                <p><strong>Email:</strong> {user.email}</p>
+              </div>
             </div>
           </div>
         </div>

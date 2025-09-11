@@ -41,29 +41,34 @@ export const authService = {
         }
     },
 
-    // Get current user info from server
-    async getCurrentUser() {
+
+    async validateToken() {
         try {
-            const response = await api.get('/me');
+            const response = await api.get('/validateToken');
             return response.data;
         } catch (error) {
             throw error.response?.data || error.message;
         }
     },
 
-    // Get current user from localStorage (fallback)
-    getCurrentUserFromStorage() {
+    async currentUser() {
+        try {
+            const response = await api.get('/current-user');
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || error.message;
+        }
+    },
+
+    // Get current user from localStorage
+    getCurrentUser() {
         const user = localStorage.getItem('user');
         return user ? JSON.parse(user) : null;
     },
 
-    // Check if user is authenticated by calling /me endpoint
-    async isAuthenticated() {
-        try {
-            await this.getCurrentUser();
-            return true;
-        } catch (error) {
-            return false;
-        }
+    // Check if user is authenticated by checking localStorage
+    isAuthenticated() {
+        const user = this.getCurrentUser();
+        return user !== null;
     }
 };
